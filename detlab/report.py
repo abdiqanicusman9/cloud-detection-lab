@@ -1,4 +1,8 @@
-"""Builds a single self-contained HTML dashboard (no JavaScript, no internet needed)."""
+"""Builds a single self-contained HTML report (no JavaScript, no internet needed).
+
+Styled like a printed case log: paper background, ink text, one muted colour per
+severity, monospace for anything that came out of a log.
+"""
 
 from __future__ import annotations
 
@@ -9,58 +13,56 @@ from datetime import datetime, timezone
 from .mitre import TACTICS, TACTIC_NAMES, technique_name, technique_url
 from .rules import LEVELS
 
-LEVEL_COLORS = {"critical": "#ff4d6d", "high": "#ff8c42", "medium": "#f4c430",
-                "low": "#4cc9f0", "informational": "#8d99ae"}
+LEVEL_COLORS = {"critical": "#a4161a", "high": "#b5651d", "medium": "#7d6e1c",
+                "low": "#3d6b7a", "informational": "#77736a"}
 SOURCE_NAMES = {"windows": "Windows", "linux": "Linux", "aws": "AWS"}
 
 CSS = """
+:root{--paper:#f4f1ea;--ink:#23211d;--faint:#77736a;--rule:#d9d3c5;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#dbe4f3;font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
-h1{margin:0;font-size:26px;color:#fff}
-h2{font-size:16px;color:#fff;margin:34px 0 12px;letter-spacing:.3px}
-.sub{color:#8a9bb8;margin-top:4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
-.kpi{background:#121b2e;border:1px solid #1f2b45;border-radius:10px;padding:14px 16px}
-.kpi b{display:block;font-size:28px;color:#fff;line-height:1.2}
-.kpi span{color:#8a9bb8;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
-.chain{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-.tac{border:1px solid #1f2b45;border-radius:8px;padding:10px;background:#0f1729;min-height:92px;opacity:.45}
-.tac.hit{opacity:1;background:#2a1420;border-color:#ff4d6d}
-.tac .n{font-size:12px;font-weight:600;color:#fff}
-.tac .c{font-size:20px;font-weight:700;color:#ff4d6d}
-.tac .t{font-size:11px;color:#c8a3b0;word-break:break-word}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.card{background:#121b2e;border:1px solid #1f2b45;border-radius:10px;padding:16px}
-.bar{display:flex;align-items:center;gap:10px;margin:8px 0}
-.bar .l{width:90px;color:#c4d0e4;text-transform:capitalize}
-.bar .track{flex:1;background:#0b1220;border-radius:4px;height:18px;overflow:hidden}
-.bar .fill{height:100%;border-radius:4px}
-.bar .v{width:30px;text-align:right;color:#fff;font-weight:600}
-.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;
-      text-transform:uppercase;color:#0b1220}
-.src{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;background:#1f2b45;color:#c4d0e4}
-.timeline{border-left:2px solid #1f2b45;margin-left:8px;padding-left:18px}
-.ev{position:relative;margin:0 0 12px}
-.ev:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;
-           background:var(--c)}
-.ev .time{color:#8a9bb8;font-family:Consolas,monospace;font-size:12px;margin-right:6px}
-.ev .title{color:#fff;font-weight:600}
-.ev .meta{color:#8a9bb8;font-size:12px;margin-top:2px;font-family:Consolas,monospace;word-break:break-all}
-details{background:#121b2e;border:1px solid #1f2b45;border-left:4px solid var(--c);border-radius:8px;
-        margin:8px 0;padding:10px 14px}
-summary{cursor:pointer;color:#fff;font-weight:600}
-summary .pill{margin-right:8px}
-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #1f2b45;vertical-align:top}
-th{color:#8a9bb8;font-weight:600}
-td code,.mono{font-family:Consolas,monospace;word-break:break-all}
-a{color:#7fb8ff}
-ul{margin:6px 0 0;padding-left:20px}
-.muted{color:#8a9bb8}
-.ok{color:#5bd68a}
-footer{margin-top:40px;color:#5d6d8a;font-size:12px}
-@media(max-width:800px){.chain{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif}
+main{max-width:1040px;margin:0 auto;padding:48px 28px 80px}
+.kicker{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+h1{font-size:40px;font-weight:600;margin:6px 0 4px;letter-spacing:-.01em}
+.lede{color:var(--faint);margin:0 0 26px;max-width:680px}
+h2{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:400;
+   margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.tally{font:13px var(--mono);border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:10px 0;
+       display:flex;flex-wrap:wrap;gap:6px 28px}
+.tally b{font-weight:700}
+.lv{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.chain{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.tac{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px;min-height:96px;color:#aaa497}
+.tac .n{font:11px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.tac .c{font-size:26px;font-weight:700;line-height:1.3}
+.tac .t{font:10px var(--mono);word-break:break-word}
+.tac.hit{color:var(--ink);background:#fbf6f2}
+.tac.hit .c{color:#a4161a}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.bar{display:grid;grid-template-columns:90px 1fr 30px;align-items:center;gap:12px;margin:6px 0;font:13px var(--mono)}
+.bar .track{height:10px;border-bottom:1px solid var(--rule)}
+.bar .fill{height:10px}
+.bar .v{text-align:right;font-weight:700}
+table{border-collapse:collapse;width:100%}
+.tl td{padding:6px 12px 6px 0;vertical-align:top;font-size:14px}
+.tl tr+tr td{border-top:1px dotted var(--rule)}
+.tl td.t{font:12px var(--mono);color:var(--faint);white-space:nowrap;width:70px;padding-top:8px}
+.tl td.l{width:78px;padding-top:7px}
+.tl td.s{font:11px var(--mono);text-transform:uppercase;color:var(--faint);width:70px;padding-top:8px}
+.tl .m{font:12px var(--mono);color:var(--faint);word-break:break-all}
+details{border-bottom:1px solid var(--rule);padding:10px 0}
+summary{cursor:pointer;font-size:16px}
+summary .lv{margin-right:10px}summary .muted{font:12px var(--mono)}
+.muted{color:var(--faint)}
+.body{padding:6px 0 6px 0;max-width:860px}
+.raw th{font:11px var(--mono);text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--ink);text-align:left;padding:4px 8px 4px 0}
+.raw td{border-bottom:1px solid var(--rule);font-size:13px;padding:5px 8px 5px 0;vertical-align:top}
+code,.mono{font:12px var(--mono);word-break:break-all}
+ul{margin:4px 0;padding-left:18px}
+a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:2px}
+.ok{color:#3d6b4a;font-weight:700}
+footer{margin-top:40px;font:12px var(--mono);color:var(--faint)}
+@media(max-width:800px){.chain{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr;gap:0}h1{font-size:30px}}
 """
 
 
@@ -69,7 +71,7 @@ def _e(value) -> str:
 
 
 def _pill(level: str) -> str:
-    return f'<span class="pill" style="background:{LEVEL_COLORS[level]}">{_e(level)}</span>'
+    return f'<span class="lv" style="color:{LEVEL_COLORS[level]}">{_e(level)}</span>'
 
 
 def _bars(counts: Counter, keys, colors=None, labels=None) -> str:
@@ -77,70 +79,69 @@ def _bars(counts: Counter, keys, colors=None, labels=None) -> str:
     out = []
     for k in keys:
         n = counts.get(k, 0)
-        color = (colors or {}).get(k, "#4c8dff")
+        color = (colors or {}).get(k, "#23211d")
         out.append(
-            f'<div class="bar"><div class="l">{_e((labels or {}).get(k, k))}</div>'
+            f'<div class="bar"><div>{_e((labels or {}).get(k, k))}</div>'
             f'<div class="track"><div class="fill" style="width:{n / top * 100:.0f}%;background:{color}"></div></div>'
             f'<div class="v">{n}</div></div>')
     return "".join(out)
 
 
-def render_html(alerts, events, rules, title="Cloud & Endpoint Detection Lab") -> str:
+def render_html(alerts, events, rules, title="Detection Report") -> str:
     by_level = Counter(a.level for a in alerts)
     by_source = Counter(a.source for a in alerts)
     sources = sorted({e["source"] for e in events})
     fired = {a.rule_id for a in alerts}
     start = min((e["timestamp"] for e in events), default=None)
     end = max((e["timestamp"] for e in events), default=None)
-    window = f"{start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M} UTC" if start else "no events"
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    window = f"{start:%d %b %Y %H:%M} to {end:%d %b %H:%M} UTC" if start else "no events"
+    now = datetime.now(timezone.utc).strftime("%d %b %Y %H:%M UTC")
+    tactics_hit = sum(1 for key, _, _ in TACTICS if any(key in a.tactics for a in alerts))
 
     parts = [f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
              f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
              f"<title>{_e(title)}</title><style>{CSS}</style></head><body><main>"]
-    parts.append(f"<h1>🛡️ {_e(title)}</h1><div class='sub'>Log window: {window} · "
-                 f"report generated {now}</div>")
+    parts.append(f"<div class='kicker'>Detection lab · {window}</div><h1>{_e(title)}</h1>"
+                 f"<p class='lede'>{len(events)} log events from "
+                 f"{_e(', '.join(SOURCE_NAMES.get(s, s) for s in sources) or 'no sources')}, checked against "
+                 f"{len(rules)} detection rules. Each alert lists the ATT&amp;CK technique behind it and what to do next.</p>")
 
-    # KPI cards
-    hosts = {e.get('host') for e in events if e.get('host')}
-    kpis = [(len(events), "events analyzed"), (len(alerts), "alerts"),
-            (by_level.get("critical", 0), "critical"), (by_level.get("high", 0), "high"),
-            (f"{len(fired)}/{len(rules)}", "rules fired"), (len(hosts), "hosts / accounts"),
-            (len(sources), "sources: " + (" · ".join(SOURCE_NAMES.get(s, s) for s in sources) or "none"))]
-    parts.append("<div class='kpis'>" + "".join(
-        f"<div class='kpi'><b>{_e(v)}</b><span>{_e(k)}</span></div>" for v, k in kpis) + "</div>")
+    tally = [f"<span><b>{len(alerts)}</b> alerts</span>",
+             f"<span><b>{by_level.get('critical', 0)}</b> critical</span>",
+             f"<span><b>{by_level.get('high', 0)}</b> high</span>",
+             f"<span><b>{len(fired)}/{len(rules)}</b> rules fired</span>",
+             f"<span><b>{tactics_hit}/14</b> ATT&amp;CK tactics</span>"]
+    parts.append("<div class='tally'>" + "".join(tally) + "</div>")
 
     # MITRE ATT&CK chain
-    parts.append("<h2>MITRE ATT&amp;CK coverage: tactics seen in this attack</h2><div class='chain'>")
+    parts.append("<h2>ATT&amp;CK tactics seen</h2><div class='chain'>")
     for key, name, tid in TACTICS:
         hits = [a for a in alerts if key in a.tactics]
         techs = sorted({t for a in hits for t in a.techniques})
         cls = "tac hit" if hits else "tac"
         parts.append(f"<div class='{cls}' title='{tid}'><div class='n'>{_e(name)}</div>"
-                     f"<div class='c'>{len(hits) or ''}</div><div class='t'>{_e(' '.join(techs))}</div></div>")
+                     f"<div class='c'>{len(hits) or '·'}</div><div class='t'>{_e(' '.join(techs))}</div></div>")
     parts.append("</div>")
 
-    # charts
-    parts.append("<div class='grid2'><div><h2>Alerts by severity</h2><div class='card'>"
+    # counts
+    parts.append("<div class='cols'><div><h2>By severity</h2>"
                  + _bars(by_level, list(reversed(LEVELS[1:])), LEVEL_COLORS)
-                 + "</div></div><div><h2>Alerts by log source</h2><div class='card'>"
-                 + _bars(by_source, ["linux", "aws", "windows"],
-                         {"linux": "#f4c430", "aws": "#ff9900", "windows": "#4c8dff"}, SOURCE_NAMES)
-                 + "</div></div></div>")
+                 + "</div><div><h2>By log source</h2>"
+                 + _bars(by_source, ["linux", "aws", "windows"], None, SOURCE_NAMES)
+                 + "</div></div>")
 
     # timeline
-    parts.append("<h2>Attack timeline</h2><div class='card'><div class='timeline'>")
+    parts.append("<h2>Timeline</h2><table class='tl'>")
     for a in alerts:
         meta = " · ".join(x for x in [
             f"user {a.user}" if a.user else "", f"from {a.src_ip}" if a.src_ip else "",
             f"on {a.host}" if a.host else "", a.detail] if x)
-        parts.append(
-            f"<div class='ev' style='--c:{LEVEL_COLORS[a.level]}'><span class='time'>{a.first_seen:%H:%M:%S}</span>"
-            f"{_pill(a.level)} <span class='src'>{SOURCE_NAMES.get(a.source, a.source)}</span> "
-            f"<span class='title'>{_e(a.title)}</span><div class='meta'>{_e(meta)}</div></div>")
+        parts.append(f"<tr><td class='t'>{a.first_seen:%H:%M:%S}</td><td class='l'>{_pill(a.level)}</td>"
+                     f"<td class='s'>{SOURCE_NAMES.get(a.source, a.source)}</td>"
+                     f"<td>{_e(a.title)}<div class='m'>{_e(meta)}</div></td></tr>")
+    parts.append("</table>")
     if not alerts:
         parts.append("<p class='ok'>No alerts. Nothing matched the detection rules.</p>")
-    parts.append("</div></div>")
 
     # alert details
     parts.append("<h2>Alert details</h2>")
@@ -150,32 +151,32 @@ def render_html(alerts, events, rules, title="Cloud & Endpoint Detection Lab") -
             f"{_e(technique_name(t))}</li>" for t in a.techniques)
         tactics = ", ".join(TACTIC_NAMES.get(t, t) for t in a.tactics)
         rows = "".join(
-            f"<tr><td class='mono'>{_e(ev['time'])}</td><td>{_e(ev['host'])}</td><td>{_e(ev['user'])}</td>"
+            f"<tr><td class='mono'>{_e(ev['time'][11:])}</td><td>{_e(ev['host'])}</td><td>{_e(ev['user'])}</td>"
             f"<td class='mono'>{_e(ev['src_ip'])}</td><td>{_e(ev['action'])}</td>"
             f"<td><code>{_e(ev['detail'])}</code></td></tr>" for ev in a.evidence)
         more = f"<p class='muted'>Showing {len(a.evidence)} of {a.count} events.</p>" if a.count > len(a.evidence) else ""
         response = "".join(f"<li>{_e(r)}</li>" for r in a.response)
         fps = ", ".join(_e(f) for f in a.falsepositives) or "none listed"
         parts.append(
-            f"<details style='--c:{LEVEL_COLORS[a.level]}'><summary>{_pill(a.level)}{_e(a.title)} "
-            f"<span class='muted'>· {a.first_seen:%H:%M:%S} · {_e(a.rule_id)}</span></summary>"
+            f"<details><summary>{_pill(a.level)}{_e(a.title)} "
+            f"<span class='muted'>{a.first_seen:%H:%M:%S} · {_e(a.rule_id)}</span></summary><div class='body'>"
             f"<p>{_e(a.description)}</p>"
             f"<p><b>Tactic:</b> {_e(tactics)}</p><b>Techniques:</b><ul>{techs}</ul>"
-            f"<table><tr><th>Time (UTC)</th><th>Host</th><th>User</th><th>Source IP</th><th>Action</th>"
+            f"<table class='raw'><tr><th>Time</th><th>Host</th><th>User</th><th>Source IP</th><th>Action</th>"
             f"<th>Detail</th></tr>{rows}</table>{more}"
-            f"<p><b>Response steps:</b></p><ul>{response}</ul>"
-            f"<p class='muted'><b>Possible false positives:</b> {fps}</p></details>")
+            f"<p><b>What to do:</b></p><ul>{response}</ul>"
+            f"<p class='muted'>Could be harmless if: {fps}</p></div></details>")
 
     # rule coverage
-    parts.append("<h2>Detection rules</h2><div class='card'><table><tr><th>ID</th><th>Rule</th>"
+    parts.append("<h2>Rules</h2><table class='raw'><tr><th>ID</th><th>Rule</th>"
                  "<th>Source</th><th>Level</th><th>ATT&amp;CK</th><th>Fired</th></tr>")
     for r in rules:
-        status = f"<span class='ok'>✔ {sum(1 for a in alerts if a.rule_id == r.id)}</span>" \
-            if r.id in fired else "<span class='muted'>-</span>"
+        status = f"<span class='ok'>{sum(1 for a in alerts if a.rule_id == r.id)}</span>" \
+            if r.id in fired else "<span class='muted'>·</span>"
         parts.append(f"<tr><td class='mono'>{_e(r.id)}</td><td>{_e(r.title)}</td>"
                      f"<td>{SOURCE_NAMES.get(r.product, r.product)}</td><td>{_pill(r.level)}</td>"
                      f"<td class='mono'>{_e(', '.join(r.techniques))}</td><td>{status}</td></tr>")
-    parts.append("</table></div>")
-    parts.append("<footer>Generated by Cloud &amp; Endpoint Detection Lab · rules are Sigma-style YAML "
-                 "mapped to MITRE ATT&amp;CK®</footer></main></body></html>")
+    parts.append("</table>")
+    parts.append(f"<footer>detlab 1.0 · built {now} · rules are Sigma-style YAML mapped to MITRE ATT&amp;CK</footer>"
+                 "</main></body></html>")
     return "".join(parts)

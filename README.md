@@ -1,53 +1,46 @@
-# 🛡️ Cloud & Endpoint Detection Lab
+# cloud-detection-lab
 
 ![tests](https://github.com/abdiqanicusman9/cloud-detection-lab/actions/workflows/tests.yml/badge.svg)
 
-A mini SIEM written in Python. It collects **Windows**, **Linux** and **AWS CloudTrail**
-logs, runs **24 Sigma-style detection rules** mapped to **MITRE ATT&CK**, and builds an
-interactive HTML dashboard with an attack timeline, ATT&CK coverage and response steps
-for every alert.
+A small SIEM I wrote to understand how detection actually works underneath tools like
+Splunk and Sentinel. It reads Windows, Linux and AWS CloudTrail logs, runs 24 detection
+rules written in a Sigma-style YAML format, and produces a report with a timeline, the
+MITRE ATT&CK techniques involved and what to do about each alert.
 
-It ships with a realistic multi-stage attack ("Operation Night Shift") so you can see it
-work in seconds, plus a full [incident report](docs/incident-report.md) written from the alerts.
+**Report:** [sample attack, rendered](https://abdiqanicusman9.github.io/cloud-detection-lab/) ·
+**Write-up:** [incident report](docs/incident-report.md)
 
-📊 **[Live dashboard demo](https://abdiqanicusman9.github.io/cloud-detection-lab/)**
+![report](docs/screenshot.png)
 
-## The attack it detects
+## Why I built this
 
-One attacker moves from a Linux server, into AWS, and on to a Windows workstation:
+Reading about detection engineering only got me so far. I wanted to write the parser,
+the rule engine and the rules myself, then throw an attack at it and see what it caught
+and what it missed. It also turned out to be a good way to learn what CloudTrail and the
+Windows Security log actually contain.
+
+## The sample attack
+
+To have something to detect, I wrote a generator (`scripts/generate_sample_logs.py`) for
+one attack that crosses three systems:
 
 ```
- Linux web01                    AWS account                         Windows WS01
- ───────────                    ───────────                         ────────────
- SSH brute force ──► finds AWS keys ──► AccessDenied recon            RDP brute force
- sudo root shell                        new IAM admin user      ┌──► Mimikatz
- backdoor user                          CloudTrail stopped      │    backdoor admin + service
-                                        GuardDuty deleted       │    Security log cleared
-                                        RDP opened to internet ─┘
-                                        S3 bucket made public
+Linux web01                AWS account                        Windows WS01
+SSH brute force   ──►      keys found on web01 used           RDP brute force
+sudo to root               new IAM admin user          ┌──►   Mimikatz
+backdoor user              CloudTrail + GuardDuty off   │      backdoor admin and service
+                           RDP opened to the internet ──┘      Security log cleared
+                           S3 bucket made public
 ```
 
-Normal activity (admins logging in, a mistyped password, routine `sudo apt update`,
-S3 uploads) is mixed in, and **none of it triggers an alert**.
+Normal activity is mixed in: an admin running `sudo apt update`, someone mistyping their
+password once, routine S3 uploads, an RDP login from the office network. None of those
+should alert, and the tests check that they don't.
 
-Result: **24 alerts from 24 rules, covering 12 of the 14 ATT&CK tactics.**
+Result: 24 alerts, every rule fires once on the attack side, 10 of the 14 ATT&CK tactics
+covered, and no alerts on the normal activity.
 
-## Features
-
-- **3 log sources**: Windows Security/System events, Linux `auth.log`, AWS CloudTrail
-  (S3 export or `aws cloudtrail lookup-events` output)
-- **Normalization**: every event gets common fields (`user`, `src_ip`, `host`, `action`,
-  `outcome`), so rules work the same way across sources
-- **Sigma-style YAML rules** with field modifiers (`contains`, `startswith`, `endswith`,
-  `re`), conditions such as `selection and not filter`, and **threshold rules**
-  (for example 10 failures in 5 minutes per source IP) for brute-force detection
-- **MITRE ATT&CK mapping** on every rule, with links to the technique pages
-- **Response playbook** and false-positive notes on every alert
-- **HTML dashboard**: one file, no JavaScript or internet needed
-- **JSON output** to feed other tools
-- **Tests** with pytest and GitHub Actions
-
-## Quick start
+## Running it
 
 ```bash
 git clone https://github.com/abdiqanicusman9/cloud-detection-lab.git
@@ -56,10 +49,11 @@ pip install -e .
 python -m detlab --logs sample_logs --year 2026
 ```
 
-Then open `report.html` in your browser.
+That prints the alerts and writes `report.html`. Add `--json alerts.json` to get the
+alerts as JSON. My [soc-analyst](https://github.com/abdiqanicusman9/ai-soc-analyst) project
+picks them up from there.
 
 ```
-Loaded 24 rules and 71 events (19 aws, 28 linux, 24 windows)
 2026-12-15 02:10:00  HIGH     linux   SSH brute force  [T1110.001]  ... from 203.0.113.50
 2026-12-15 02:28:40  CRITICAL aws     AdministratorAccess policy attached  [T1098.003]
 2026-12-15 02:33:00  CRITICAL aws     CloudTrail logging stopped or deleted  [T1562.008]
@@ -68,38 +62,23 @@ Loaded 24 rules and 71 events (19 aws, 28 linux, 24 windows)
 24 alerts: 5 critical, 11 high, 8 medium
 ```
 
-## Detection rules
+### On your own logs
 
-| ID | Rule | Level | ATT&CK |
-|---|---|---|---|
-| DL-LNX-001 | SSH brute force (10 in 5 min) | high | T1110.001 |
-| DL-LNX-002 | SSH login as root | high | T1078.003 |
-| DL-LNX-003 | Sudo to an interactive root shell | medium | T1548.003 |
-| DL-LNX-004 | New local Linux user created | medium | T1136.001 |
-| DL-LNX-005 | User added to sudo / wheel group | high | T1098 |
-| DL-AWS-001 | Root account console login | high | T1078.004 |
-| DL-AWS-002 | Console login without MFA | medium | T1078.004 |
-| DL-AWS-003 | CloudTrail logging stopped or deleted | critical | T1562.008 |
-| DL-AWS-004 | GuardDuty detector deleted | critical | T1562.001 |
-| DL-AWS-005 | IAM user created | medium | T1136.003 |
-| DL-AWS-006 | AdministratorAccess policy attached | critical | T1098.003 |
-| DL-AWS-007 | Access key created | medium | T1098.001 |
-| DL-AWS-008 | Console password set for IAM user | medium | T1098 |
-| DL-AWS-009 | Security group opened to 0.0.0.0/0 | high | T1562.007 |
-| DL-AWS-010 | S3 bucket made public | high | T1530 |
-| DL-AWS-011 | Burst of AccessDenied errors (5 in 10 min) | medium | T1580 |
-| DL-WIN-001 | RDP / logon brute force (10 in 5 min) | high | T1110.001 |
-| DL-WIN-002 | RDP logon from a public IP | high | T1021.001 |
-| DL-WIN-003 | Encoded PowerShell | high | T1059.001, T1027 |
-| DL-WIN-004 | Mimikatz command line | critical | T1003.001 |
-| DL-WIN-005 | Local user created | medium | T1136.001 |
-| DL-WIN-006 | User added to Administrators | high | T1098 |
-| DL-WIN-007 | Service installed from user-writable folder | high | T1543.003 |
-| DL-WIN-008 | Security log cleared | critical | T1070.001 |
+Put them in a folder (`my_logs/` is git-ignored) and run `python -m detlab --logs my_logs`.
+Each file's format is detected automatically.
 
-### Writing a rule
+- **Windows:** in an admin PowerShell, `.\scripts\export_windows_logs.ps1 -Hours 24`.
+  Process creation (4688) isn't logged by default, so the PowerShell and Mimikatz rules
+  need that audit policy turned on first.
+- **Linux:** copy `/var/log/auth.log` (or `/var/log/secure` on RHEL).
+- **AWS:** `aws cloudtrail lookup-events --max-results 50 > my_logs/cloudtrail.json`, or
+  files from your CloudTrail bucket.
 
-Rules live in [`detlab/rules/`](detlab/rules). Example:
+Only point it at systems you own or are allowed to look at.
+
+## Rules
+
+24 rules across three files in [`detlab/rules/`](detlab/rules). A rule looks like this:
 
 ```yaml
 title: SSH brute force
@@ -116,53 +95,39 @@ response:
   - Block the IP (fail2ban or firewall)
 ```
 
-## Use your own logs
+Field modifiers are `contains`, `startswith`, `endswith` and `re`, conditions can be things
+like `selection and not internal`, and `threshold` turns a rule into "N matches in a time
+window per group", which is how the brute-force rules collapse 18 failures into one alert.
 
-Put files in a folder (for example `my_logs/`) and run `python -m detlab --logs my_logs`.
-The format of each file is detected automatically.
-
-| Source | How to get it |
+| Source | Rules |
 |---|---|
-| **Windows** | Run PowerShell as Administrator: `.\scripts\export_windows_logs.ps1 -Hours 24` |
-| **Linux** | Copy `/var/log/auth.log` (Debian/Ubuntu) or `/var/log/secure` (RHEL) |
-| **AWS** | `aws cloudtrail lookup-events --max-results 50 > my_logs/cloudtrail.json`, or files from your CloudTrail S3 bucket |
+| Linux | SSH brute force, root SSH login, sudo to a root shell, new user, user added to sudo/wheel |
+| AWS | root console login, login without MFA, CloudTrail stopped, GuardDuty deleted, IAM user created, admin policy attached, access key created, console password set, security group open to 0.0.0.0/0, public S3 bucket, burst of AccessDenied |
+| Windows | logon brute force, RDP from a public IP, encoded PowerShell, Mimikatz command line, local user created, user added to Administrators, service from a user-writable path, Security log cleared |
 
-`my_logs/` is in `.gitignore`, so your real logs are never committed.
+The full list with ATT&CK IDs is at the bottom of the report.
 
-## How it works
+## How the code is laid out
 
 ```
- log files ──► parsers.py ──► normalized events ──► engine.py ◄── rules/*.yml
-                                                       │
-                                                       ▼
-                                                    alerts ──► report.py ──► report.html
-                                                                        └──► alerts.json
+log files ──► parsers.py ──► normalized events ──► engine.py ◄── rules/*.yml
+                                                      │
+                                                   alerts ──► report.py ──► report.html / alerts.json
 ```
 
-| File | Purpose |
-|---|---|
-| `detlab/parsers.py` | Reads each log format and normalizes events |
-| `detlab/rules.py` | Loads YAML rules; field matching and a safe condition compiler |
-| `detlab/engine.py` | Runs rules, groups threshold rules into time windows, builds alerts |
-| `detlab/report.py` | Builds the HTML dashboard |
-| `detlab/mitre.py` | ATT&CK tactics and technique names |
-| `scripts/generate_sample_logs.py` | Builds the sample attack logs |
-| `docs/incident-report.md` | SOC-style write-up of the sample attack |
+- `parsers.py` turns each format into events with the same field names (`user`, `src_ip`,
+  `host`, `action`, `outcome`), so one rule style works for all three sources.
+- `rules.py` loads the YAML and compiles conditions. It only accepts names, `and`, `or`,
+  `not` and brackets, so a rule file can't run code.
+- `engine.py` matches rules and handles the threshold windows.
+- `report.py` writes the HTML report, `mitre.py` holds the ATT&CK names.
 
-## Run the tests
+Tests: `pip install -e ".[dev]"` then `pytest`.
 
-```bash
-pip install -e ".[dev]"
-pytest
-```
+## Limits
 
-## Limitations
+It works on log files after the fact, not a live stream. The rule format is a subset of
+Sigma, not the whole spec. And the attack is simulated: the IPs are documentation ranges
+and the names are made up.
 
-- It processes log files in batches; it does not stream in real time.
-- Rules use a practical subset of Sigma, not the full specification.
-- The sample attack is simulated. All IPs are documentation addresses (RFC 5737) and
-  all names are made up.
-
-## License
-
-MIT
+MIT licence.
