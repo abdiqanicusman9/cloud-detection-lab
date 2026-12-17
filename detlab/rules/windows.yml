@@ -1,0 +1,132 @@
+# Windows detection rules (Security and System event logs)
+
+title: RDP / logon brute force
+id: DL-WIN-001
+level: high
+description: Many failed logons (event 4625) from one source address in a short time.
+tags: [attack.credential_access, attack.t1110.001]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+threshold: {count: 10, timeframe: 5m, group_by: [src_ip, host]}
+falsepositives: [A user or service with a saved wrong password]
+response:
+  - Block the source IP at the firewall
+  - Check for a successful logon (4624) from the same IP right after
+  - Enforce account lockout and MFA for remote access
+---
+title: Remote Desktop logon from a public IP address
+id: DL-WIN-002
+level: high
+description: Successful RDP logon (4624, logon type 10) from an address outside private ranges.
+tags: [attack.lateral_movement, attack.initial_access, attack.t1021.001, attack.t1078]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+  internal:
+    IpAddress|re: '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|::1$|fe80:|-$)'
+  condition: selection and not internal
+falsepositives: [Admins connecting directly from home without a VPN]
+response:
+  - Confirm with the account owner whether this logon was them
+  - Never expose RDP (3389) to the internet; use a VPN or bastion
+  - If not legitimate, isolate the host and reset the password
+---
+title: Encoded PowerShell command
+id: DL-WIN-003
+level: high
+description: PowerShell started with an encoded (base64) command, a common way to hide malicious scripts.
+tags: [attack.execution, attack.defense_evasion, attack.t1059.001, attack.t1027]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4688
+    NewProcessName|endswith: ['\powershell.exe', '\pwsh.exe']
+    CommandLine|contains: [' -enc ', ' -encodedcommand ', ' -ec ', ' -e ']
+  condition: selection
+falsepositives: [Some management tools (SCCM, Intune) run encoded commands]
+response:
+  - Decode the base64 command to see what it ran
+  - Check the parent process and the user who started it
+---
+title: Credential dumping tool (Mimikatz) command line
+id: DL-WIN-004
+level: critical
+description: A command line contains Mimikatz keywords used to steal passwords from LSASS memory.
+tags: [attack.credential_access, attack.t1003.001]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4688
+    CommandLine|contains: ['sekurlsa::', 'lsadump::', 'privilege::debug', 'kerberos::golden']
+  condition: selection
+falsepositives: [Authorized penetration tests]
+response:
+  - Isolate the host immediately
+  - Assume every password used on this host is stolen; reset them, starting with admins
+---
+title: Local user account created
+id: DL-WIN-005
+level: medium
+description: A new local user account was created (4720). Attackers create accounts to keep access.
+tags: [attack.persistence, attack.t1136.001]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+falsepositives: [IT creating accounts as part of onboarding]
+response:
+  - Check the change ticket for this account
+  - Disable the account if nobody can explain it
+---
+title: User added to local Administrators group
+id: DL-WIN-006
+level: high
+description: An account was added to the Administrators group (4732).
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 4732
+    TargetUserName|contains: [Administrators, Admins]
+  condition: selection
+falsepositives: [Approved admin access changes]
+response:
+  - Remove the account from the group if it is not approved
+  - Review what the account did after it got admin rights
+---
+title: Service installed from a user-writable folder
+id: DL-WIN-007
+level: high
+description: A new service (7045) points to an executable in a folder any user can write to.
+tags: [attack.persistence, attack.privilege_escalation, attack.t1543.003]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 7045
+    ImagePath|contains: ['\Users\', '\Temp\', '\AppData\', '\ProgramData\', '\Windows\Tasks\']
+  condition: selection
+falsepositives: [Badly packaged software installers]
+response:
+  - Get a hash of the executable and check it on VirusTotal
+  - Stop and disable the service, then preserve the file for analysis
+---
+title: Security event log cleared
+id: DL-WIN-008
+level: critical
+description: The Security log was cleared (1102). Attackers do this to destroy evidence.
+tags: [attack.defense_evasion, attack.t1070.001]
+logsource: {product: windows}
+detection:
+  selection:
+    EventID: 1102
+  condition: selection
+falsepositives: [Very rare; should always be investigated]
+response:
+  - Treat as a confirmed incident
+  - Pull logs from the SIEM or log forwarder, which still have the deleted events

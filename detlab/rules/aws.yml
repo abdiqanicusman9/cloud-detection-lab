@@ -1,0 +1,176 @@
+# AWS detection rules (CloudTrail)
+
+title: AWS root account console login
+id: DL-AWS-001
+level: high
+description: Someone signed in to the AWS console with the root account, which should almost never be used.
+tags: [attack.initial_access, attack.privilege_escalation, attack.t1078.004]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: ConsoleLogin
+    userIdentity.type: Root
+  condition: selection
+falsepositives: [Rare billing or account-level tasks that need root]
+response:
+  - Confirm with the account owner
+  - Make sure root has MFA and no access keys
+---
+title: AWS console login without MFA
+id: DL-AWS-002
+level: medium
+description: A successful console login that did not use multi-factor authentication.
+tags: [attack.initial_access, attack.t1078.004]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: ConsoleLogin
+    additionalEventData.MFAUsed: 'No'
+    outcome: success
+  condition: selection
+falsepositives: [Users not yet enrolled in MFA]
+response:
+  - Require MFA with an IAM policy or IAM Identity Center
+---
+title: CloudTrail logging stopped or deleted
+id: DL-AWS-003
+level: critical
+description: Someone turned off or deleted a CloudTrail trail, blinding the security team.
+tags: [attack.defense_evasion, attack.t1562.008]
+logsource: {product: aws}
+detection:
+  selection:
+    eventSource: cloudtrail.amazonaws.com
+    eventName: [StopLogging, DeleteTrail, UpdateTrail, PutEventSelectors]
+  condition: selection
+falsepositives: [Planned changes to logging setup]
+response:
+  - Turn logging back on (StartLogging) right away
+  - Investigate everything the same identity did
+  - Use an organization trail and an SCP so member accounts cannot stop it
+---
+title: GuardDuty detector deleted or disabled
+id: DL-AWS-004
+level: critical
+description: AWS GuardDuty threat detection was turned off.
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: aws}
+detection:
+  selection:
+    eventSource: guardduty.amazonaws.com
+    eventName: [DeleteDetector, DisassociateFromMasterAccount, DisassociateFromAdministratorAccount, StopMonitoringMembers]
+  condition: selection
+falsepositives: [Account decommissioning]
+response:
+  - Re-enable GuardDuty
+  - Protect it with an SCP that denies guardduty:Delete*
+---
+title: IAM user created
+id: DL-AWS-005
+level: medium
+description: A new IAM user was created. Attackers create users to keep access to an account.
+tags: [attack.persistence, attack.t1136.003]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: CreateUser
+    eventSource: iam.amazonaws.com
+  condition: selection
+falsepositives: [Normal user onboarding (prefer IAM Identity Center instead)]
+response:
+  - Confirm the user was requested
+  - Check which policies and keys were attached to it
+---
+title: AdministratorAccess policy attached
+id: DL-AWS-006
+level: critical
+description: Full admin rights were given to a user, role or group.
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098.003]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: [AttachUserPolicy, AttachRolePolicy, AttachGroupPolicy]
+    requestParameters.policyArn|endswith: [/AdministratorAccess, /IAMFullAccess]
+  condition: selection
+falsepositives: [Approved break-glass admin setup]
+response:
+  - Detach the policy if not approved
+  - Review who made the call and how they had permission to
+---
+title: Access key created for an IAM user
+id: DL-AWS-007
+level: medium
+description: New programmatic credentials were created. Attackers do this to keep access even if passwords change.
+tags: [attack.persistence, attack.t1098.001]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: CreateAccessKey
+  condition: selection
+falsepositives: [Planned key rotation]
+response:
+  - Check whether the caller is the same person as the key owner
+  - Deactivate unexpected keys
+---
+title: Console password set for an IAM user
+id: DL-AWS-008
+level: medium
+description: A console password was created or changed for an IAM user.
+tags: [attack.persistence, attack.t1098]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: [CreateLoginProfile, UpdateLoginProfile]
+  condition: selection
+falsepositives: [Helpdesk password resets]
+response:
+  - Confirm with the user
+  - If not expected, delete the login profile and investigate the caller
+---
+title: Security group opened to the whole internet
+id: DL-AWS-009
+level: high
+description: An inbound firewall rule now allows 0.0.0.0/0 (anyone on the internet).
+tags: [attack.defense_evasion, attack.t1562.007]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: [AuthorizeSecurityGroupIngress, ModifySecurityGroupRules]
+    raw|contains: ['0.0.0.0/0', '::/0']
+  condition: selection
+falsepositives: [Public web servers on ports 80/443]
+response:
+  - Check the port; RDP (3389) and SSH (22) must never be open to the world
+  - Revoke the rule and restrict it to known IPs
+---
+title: S3 bucket made public
+id: DL-AWS-010
+level: high
+description: A bucket policy or ACL now gives access to everyone.
+tags: [attack.collection, attack.exfiltration, attack.t1530]
+logsource: {product: aws}
+detection:
+  selection:
+    eventName: [PutBucketPolicy, PutBucketAcl]
+    raw|contains: ['"Principal": "*"', '"Principal":"*"', '"AWS": "*"', 'AllUsers', 'AuthenticatedUsers']
+  condition: selection
+falsepositives: [Buckets intended to host public websites]
+response:
+  - Turn on S3 Block Public Access for the bucket and account
+  - Check S3 access logs for downloads while it was public
+---
+title: Burst of AccessDenied errors (cloud reconnaissance)
+id: DL-AWS-011
+level: medium
+description: One identity got many AccessDenied errors in a short time, typical of an attacker testing stolen keys.
+tags: [attack.discovery, attack.t1580]
+logsource: {product: aws}
+detection:
+  selection:
+    errorCode|contains: [AccessDenied, UnauthorizedOperation, Unauthorized]
+  condition: selection
+threshold: {count: 5, timeframe: 10m, group_by: [user, src_ip]}
+falsepositives: [A misconfigured application]
+response:
+  - Check where the requests came from; unknown IPs mean the keys may be stolen
+  - Rotate the identity's access keys

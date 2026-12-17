@@ -1,0 +1,497 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAALICE",
+        "arn": "arn:aws:iam::123456789012:user/alice",
+        "accountId": "123456789012",
+        "userName": "alice",
+        "accessKeyId": "AKIAEXAMPLEALICE"
+      },
+      "eventTime": "2026-12-15T01:00:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "Mozilla/5.0",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "evt-010000-consolelogin",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "123456789012",
+      "additionalEventData": {
+        "MFAUsed": "Yes",
+        "LoginTo": "https://console.aws.amazon.com/"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAALICE",
+        "arn": "arn:aws:iam::123456789012:user/alice",
+        "accountId": "123456789012",
+        "userName": "alice",
+        "accessKeyId": "AKIAEXAMPLEALICE"
+      },
+      "eventTime": "2026-12-15T01:05:00Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "DescribeInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-010500-describeinstances",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T01:40:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutObject",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "198.51.100.10",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "bucketName": "build-artifacts",
+        "key": "release/app-1.4.2.zip"
+      },
+      "responseElements": null,
+      "eventID": "evt-014000-putobject",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:25:00Z",
+      "eventSource": "sts.amazonaws.com",
+      "eventName": "GetCallerIdentity",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022500-getcalleridentity",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:25:20Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListUsers",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022520-listusers",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:25:35Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "GetAccountAuthorizationDetails",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022535-getaccountauthorizationdetails",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:25:50Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListRoles",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022550-listroles",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:26:05Z",
+      "eventSource": "secretsmanager.amazonaws.com",
+      "eventName": "ListSecrets",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022605-listsecrets",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:26:20Z",
+      "eventSource": "rds.amazonaws.com",
+      "eventName": "DescribeDBInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022620-describedbinstances",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:26:35Z",
+      "eventSource": "kms.amazonaws.com",
+      "eventName": "ListKeys",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "evt-022635-listkeys",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012",
+      "errorCode": "AccessDenied",
+      "errorMessage": "User: arn:aws:iam::123456789012:user/deploy-bot is not authorized to perform this action"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:28:00Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateUser",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "userName": "support-admin"
+      },
+      "responseElements": {
+        "user": {
+          "userName": "support-admin",
+          "arn": "arn:aws:iam::123456789012:user/support-admin"
+        }
+      },
+      "eventID": "evt-022800-createuser",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:28:40Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachUserPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "userName": "support-admin",
+        "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "responseElements": null,
+      "eventID": "evt-022840-attachuserpolicy",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:29:00Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateAccessKey",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "userName": "support-admin"
+      },
+      "responseElements": null,
+      "eventID": "evt-022900-createaccesskey",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEPLOYBOT",
+        "arn": "arn:aws:iam::123456789012:user/deploy-bot",
+        "accountId": "123456789012",
+        "userName": "deploy-bot",
+        "accessKeyId": "AKIAEXAMPLEDEPLOYBO"
+      },
+      "eventTime": "2026-12-15T02:29:30Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateLoginProfile",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "userName": "support-admin",
+        "passwordResetRequired": false
+      },
+      "responseElements": null,
+      "eventID": "evt-022930-createloginprofile",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDASUPPORTADMIN",
+        "arn": "arn:aws:iam::123456789012:user/support-admin",
+        "accountId": "123456789012",
+        "userName": "support-admin",
+        "accessKeyId": "AKIAEXAMPLESUPPORTA"
+      },
+      "eventTime": "2026-12-15T02:33:00Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StopLogging",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/org-trail"
+      },
+      "responseElements": null,
+      "eventID": "evt-023300-stoplogging",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDASUPPORTADMIN",
+        "arn": "arn:aws:iam::123456789012:user/support-admin",
+        "accountId": "123456789012",
+        "userName": "support-admin",
+        "accessKeyId": "AKIAEXAMPLESUPPORTA"
+      },
+      "eventTime": "2026-12-15T02:34:00Z",
+      "eventSource": "guardduty.amazonaws.com",
+      "eventName": "DeleteDetector",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "detectorId": "12abc34d567e8fa901bc2d34e56789f0"
+      },
+      "responseElements": null,
+      "eventID": "evt-023400-deletedetector",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDASUPPORTADMIN",
+        "arn": "arn:aws:iam::123456789012:user/support-admin",
+        "accountId": "123456789012",
+        "userName": "support-admin",
+        "accessKeyId": "AKIAEXAMPLESUPPORTA"
+      },
+      "eventTime": "2026-12-15T02:36:00Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "groupId": "sg-0a1b2c3d4e5f60789",
+        "ipPermissions": {
+          "items": [
+            {
+              "ipProtocol": "tcp",
+              "fromPort": 3389,
+              "toPort": 3389,
+              "ipRanges": {
+                "items": [
+                  {
+                    "cidrIp": "0.0.0.0/0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "eventID": "evt-023600-authorizesecuritygroupingress",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDASUPPORTADMIN",
+        "arn": "arn:aws:iam::123456789012:user/support-admin",
+        "accountId": "123456789012",
+        "userName": "support-admin",
+        "accessKeyId": "AKIAEXAMPLESUPPORTA"
+      },
+      "eventTime": "2026-12-15T02:38:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutBucketPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.50",
+      "userAgent": "aws-cli/2.17.0 Python/3.12",
+      "requestParameters": {
+        "bucketName": "company-backups",
+        "bucketPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": "s3:GetObject",
+              "Resource": "arn:aws:s3:::company-backups/*"
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "eventID": "evt-023800-putbucketpolicy",
+      "eventType": "AwsApiCall",
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:root",
+        "accountId": "123456789012"
+      },
+      "eventTime": "2026-12-15T09:00:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "Mozilla/5.0",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "evt-090000-consolelogin",
+      "eventType": "AwsConsoleSignIn",
+      "recipientAccountId": "123456789012",
+      "additionalEventData": {
+        "MFAUsed": "No",
+        "LoginTo": "https://console.aws.amazon.com/"
+      }
+    }
+  ]
+}

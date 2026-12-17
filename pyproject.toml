@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detlab"
+version = "1.0.0"
+description = "Mini SIEM: Sigma-style detection rules mapped to MITRE ATT&CK over Windows, Linux and AWS CloudTrail logs"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+detlab = "detlab.cli:main"
+
+[tool.setuptools]
+packages = ["detlab"]
+
+[tool.setuptools.package-data]
+detlab = ["rules/*.yml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

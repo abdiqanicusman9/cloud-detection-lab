@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+# generated output and your own logs stay local
+/report.html
+/alerts.json
+my_logs/

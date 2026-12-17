@@ -1,0 +1,81 @@
+# Linux detection rules (auth.log / secure)
+
+title: SSH brute force
+id: DL-LNX-001
+level: high
+description: Many failed SSH logins from one address in a short time.
+tags: [attack.credential_access, attack.t1110.001]
+logsource: {product: linux}
+detection:
+  selection:
+    action: ssh_failed
+  condition: selection
+threshold: {count: 10, timeframe: 5m, group_by: [src_ip, host]}
+falsepositives: [A script with a wrong saved password]
+response:
+  - Block the IP (fail2ban or firewall)
+  - Look for an "Accepted" login from the same IP after the failures
+  - Disable password login and use SSH keys
+---
+title: SSH login as root
+id: DL-LNX-002
+level: high
+description: Someone logged in over SSH directly as root.
+tags: [attack.initial_access, attack.privilege_escalation, attack.t1078.003]
+logsource: {product: linux}
+detection:
+  selection:
+    action: ssh_success
+    user: root
+  condition: selection
+falsepositives: [Legacy automation that still uses root]
+response:
+  - Set "PermitRootLogin no" in sshd_config
+  - Check where the login came from and what was run
+---
+title: Sudo to an interactive root shell
+id: DL-LNX-003
+level: medium
+description: A user used sudo to open a full root shell instead of running a single command.
+tags: [attack.privilege_escalation, attack.t1548.003]
+logsource: {product: linux}
+detection:
+  selection:
+    action: sudo
+    command|endswith: [/bin/bash, /bin/sh, /bin/zsh, /usr/bin/bash, /bin/su, ' su -', ' -i']
+  condition: selection
+falsepositives: [Admins doing maintenance]
+response:
+  - Confirm the user was expected to need root
+  - Review shell history (/root/.bash_history) for what was done
+---
+title: New local Linux user created
+id: DL-LNX-004
+level: medium
+description: A new user account was created with useradd.
+tags: [attack.persistence, attack.t1136.001]
+logsource: {product: linux}
+detection:
+  selection:
+    action: user_added
+  condition: selection
+falsepositives: [Package installs that create service users]
+response:
+  - Check whether the account was approved
+  - Lock it with "usermod -L" if not
+---
+title: User added to sudo / wheel group
+id: DL-LNX-005
+level: high
+description: A user was given admin rights by joining a privileged group.
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098]
+logsource: {product: linux}
+detection:
+  selection:
+    action: group_member_added
+    group: [sudo, wheel, admin, root, adm]
+  condition: selection
+falsepositives: [Approved admin access changes]
+response:
+  - Remove the user from the group if not approved
+  - Review /etc/sudoers and /etc/sudoers.d for other changes
